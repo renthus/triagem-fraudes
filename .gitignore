@@ -1,0 +1,14 @@
+# Ambiente e segredos
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Logs e saídas locais temporárias
+*.log
+relatorio_lote.md
