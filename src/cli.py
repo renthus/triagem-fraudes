@@ -1,10 +1,13 @@
-"""Interface de linha de comando (CLI) — Marco 1 (Básico)."""
+"""Interface de linha de comando (CLI) — Marco 2 (Intermediário)."""
 
 import argparse
 import sys
 
-from src.llm_client import analyze_message
+from src.analyzer import triage_message
+from src.config import ConfigError
+from src.llm_client import LLMClientError
 from src.prompts import DISCLAIMER
+from src.validator import AnalysisResult, CANAIS_VALIDOS, ResponseFormatError, ValidationError
 
 
 def parse_args() -> argparse.Namespace:
@@ -13,7 +16,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--canal",
-        help="Plataforma onde a mensagem foi recebida (ex.: whatsapp, email, instagram, linkedin).",
+        help=f"Plataforma de recebimento ({', '.join(CANAIS_VALIDOS)}).",
     )
     parser.add_argument(
         "--mensagem",
@@ -27,21 +30,44 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def format_output(result: AnalysisResult) -> str:
+    """Formata o resultado validado para exibição legível no terminal."""
+    linhas = [
+        "\n--- Resultado da Triagem ---",
+        f"Classificação: {result.classificacao}",
+        f"Nível de risco: {result.nivel_risco}",
+        "Sinais identificados:",
+    ]
+    if result.sinais_identificados:
+        for sinal in result.sinais_identificados:
+            linhas.append(f"  - {sinal}")
+    else:
+        linhas.append("  - Nenhum sinal específico listado.")
+    linhas.append(f"Justificativa: {result.justificativa}")
+    linhas.append(f"Recomendação: {result.recomendacao}")
+    linhas.append(f"\n{DISCLAIMER}")
+    return "\n".join(linhas)
+
+
 def main() -> int:
     args = parse_args()
 
-    canal = args.canal or input("Canal (whatsapp/email/instagram/linkedin/outro): ").strip()
-    mensagem = args.mensagem or input("Texto da mensagem: ").strip()
-    contexto = args.contexto
+    canal = args.canal if args.canal is not None else input(
+        f"Canal ({'/'.join(CANAIS_VALIDOS)}): "
+    )
+    mensagem = args.mensagem if args.mensagem is not None else input("Texto da mensagem: ")
 
-    if not canal or not mensagem:
-        print("Erro: informe o canal e o texto da mensagem.", file=sys.stderr)
+    try:
+        resultado = triage_message(
+            canal=canal,
+            mensagem=mensagem,
+            contexto=args.contexto,
+        )
+    except (ValidationError, ConfigError, LLMClientError, ResponseFormatError) as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
         return 1
 
-    resultado = analyze_message(canal=canal, mensagem=mensagem, contexto=contexto)
-    print("\n--- Resultado da Triagem ---")
-    print(resultado)
-    print(f"\n{DISCLAIMER}")
+    print(format_output(resultado))
     return 0
 
 
