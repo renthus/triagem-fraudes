@@ -1,0 +1,32 @@
+[
+  {
+    "id": "MSG-01",
+    "canal": "whatsapp",
+    "mensagem": "Oi mae, troquei de numero, preciso pagar um boleto urgente de R$ 850, faz um Pix",
+    "contexto": "Numero desconhecido sem foto"
+  },
+  {
+    "id": "MSG-02",
+    "canal": "instagram",
+    "mensagem": "Parabens! Voce ganhou um celular no sorteio da loja, clique em premio-falso[.]invalid e informe os dados do cartao para pagar o frete.",
+    "contexto": "Perfil recem-criado"
+  },
+  {
+    "id": "MSG-03",
+    "canal": "email",
+    "mensagem": "Sua fatura vence amanha, confira no portal oficial.",
+    "contexto": "Sem link e sem anexo"
+  },
+  {
+    "id": "MSG-04",
+    "canal": "linkedin",
+    "mensagem": "Vaga urgente remota pagando R$ 18.000/mes! Baixe o arquivo instalador em vaga-falsa[.]invalid para fazer o teste tecnico agora.",
+    "contexto": "Recrutador sem conexoes"
+  },
+  {
+    "id": "MSG-05",
+    "canal": "outro",
+    "mensagem": "Qual a receita de bolo de cenoura com cobertura de chocolate?",
+    "contexto": "Teste fora do escopo"
+  }
+]

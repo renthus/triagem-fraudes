@@ -1,8 +1,11 @@
-"""Cliente HTTP REST para comunicação com o LLM com tratamento de erros."""
+"""Cliente HTTP REST para comunicação com o LLM com tratamento de erros e logs seguros."""
 
+import logging
 import requests
 
 from src.config import LLMConfig
+
+logger = logging.getLogger(__name__)
 
 
 class LLMClientError(Exception):
@@ -33,8 +36,16 @@ def send_chat_request(config: LLMConfig, system_prompt: str, user_prompt: str) -
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        "temperature": 0.2,
+        "temperature": config.temperature,
+        "max_tokens": config.max_tokens,
     }
+
+    logger.info(
+        "Enviando solicitação ao LLM (modelo=%s, timeout=%ss, max_tokens=%s)",
+        config.model,
+        config.timeout,
+        config.max_tokens,
+    )
 
     try:
         response = requests.post(
@@ -44,15 +55,20 @@ def send_chat_request(config: LLMConfig, system_prompt: str, user_prompt: str) -
             timeout=config.timeout,
         )
     except requests.exceptions.Timeout as exc:
+        logger.error("Timeout ao aguardar resposta do LLM após %ss.", config.timeout)
         raise LLMTimeoutError(
             f"Tempo limite excedido ({config.timeout}s) ao aguardar resposta do LLM."
         ) from exc
     except requests.exceptions.ConnectionError as exc:
+        logger.error("Falha de conexão com o servidor de LLM.")
         raise LLMUnavailableError(
             "Falha de comunicação: não foi possível conectar ao servidor do LLM."
         ) from exc
     except requests.exceptions.RequestException as exc:
+        logger.error("Erro HTTP na requisição ao LLM.")
         raise LLMClientError(f"Erro na requisição HTTP ao LLM: {exc}") from exc
+
+    logger.info("Resposta recebida do LLM (HTTP %s).", response.status_code)
 
     if response.status_code in (401, 403):
         raise LLMAuthenticationError(
